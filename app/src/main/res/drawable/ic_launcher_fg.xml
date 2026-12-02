@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108x108 adaptive icon foreground: a sheet with a signature stroke -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,30h26l10,10v38a2,2 0 0 1 -2,2h-34a2,2 0 0 1 -2,-2v-46a2,2 0 0 1 2,-2z" />
+    <path android:fillColor="#C9D2F2" android:pathData="M64,30l10,10h-8a2,2 0 0 1 -2,-2z" />
+    <path android:fillColor="#00000000" android:strokeColor="#D6DAE6" android:strokeWidth="2"
+        android:strokeLineCap="round" android:pathData="M42,44h18M42,50h24M42,56h20" />
+    <path android:fillColor="#00000000" android:strokeColor="#1F3FAE" android:strokeWidth="2.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M42,70c3,-6 5,-9 6,-7s-2,8 0,7 4,-8 6,-7 -1,6 1,6 4,-3 7,-3 5,2 8,1" />
+    <path android:fillColor="#00000000" android:strokeColor="#1B1D24" android:strokeWidth="1.2"
+        android:pathData="M40,74h30" />
+</vector>

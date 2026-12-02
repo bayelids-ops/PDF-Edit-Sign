@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.pdfsign.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.pdfsign.app"
+        minSdk 26
+        targetSdk 34
+        // CI passes the run number so every build can install over the previous one
+        versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    signingConfigs {
+        // A fixed key kept in the project, so each new build updates the installed app
+        fixed {
+            storeFile file('signing.keystore')
+            storePassword 'pdfsign'
+            keyAlias 'pdfsign'
+            keyPassword 'pdfsign'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+        }
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
