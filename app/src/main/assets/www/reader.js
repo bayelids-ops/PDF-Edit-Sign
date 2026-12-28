@@ -9,7 +9,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <div id="rdS" tabindex="0"><div id="rdP"></div></div>
   <div class="rbar rtop" id="rdTop">
     <button class="ib" id="rdHome" aria-label="חזרה לרשימת הקבצים">${ic('<path d="M9 5l7 7-7 7"/>')}</button>
-    <span class="rname" id="rdName" dir="auto"></span>
+    <button class="rname" id="rdRen" title="שינוי שם הקובץ"><span id="rdName" dir="auto"></span>${ic('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}</button>
     <button class="ib mouse" id="rdOut" aria-label="הקטנה">${ic('<path d="M5 12h14"/>')}</button>
     <button class="ib mouse" id="rdIn" aria-label="הגדלה">${ic('<path d="M5 12h14M12 5v14"/>')}</button>
     <button class="ib" id="rdFind" aria-label="חיפוש במסמך">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}</button>
@@ -29,6 +29,12 @@ document.body.insertAdjacentHTML('beforeend',`
     <button class="btn pri" id="rdEdit">חתימה ועריכה</button>
   </div>
 </section>
+<div class="mask" id="nmM" hidden><form class="dlg" role="dialog" aria-modal="true" aria-labelledby="nmH" id="nmF">
+  <h2 id="nmH">שינוי שם הקובץ</h2>
+  <div class="fld"><label for="nmIn">שם חדש</label><input id="nmIn" dir="auto" autocomplete="off" maxlength="120" enterkeyhint="done"></div>
+  <p style="margin:0;color:var(--mute);font-size:14px">השם ישתנה באפליקציה ובקבצים שתשמור ממנה. הקובץ המקורי במכשיר נשאר כמו שהוא. כדי לקבל קובץ בשם החדש, שמור עותק.</p>
+  <div class="row"><button type="button" class="btn" id="nmX">ביטול</button><span class="sp"></span><button type="button" class="btn" id="nmS">שמירת עותק</button><button class="btn pri">שינוי השם</button></div>
+</form></div>
 <div class="mask" id="goM" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="goH">
   <h2 id="goH">מעבר לעמוד</h2>
   <form class="row" id="goF"><input id="goN" type="number" inputmode="numeric" min="1" aria-label="מספר עמוד"><span id="goMax"></span><span class="sp"></span><button class="btn pri">מעבר</button></form>
@@ -264,6 +270,29 @@ async function outline(){
 $('rdPg').onclick=()=>openGo(cur,n=>goTo(n));
 $('pg').onclick=()=>openGo(A.page,n=>A.goto(n));
 
+/* ---------- file name ---------- */
+let size=0;
+const clean=s=>s.replace(/[\\/:*?"<>|\u0000-\u001f\u200e\u200f\u202a-\u202e]/g,' ').replace(/\s+/g,' ').trim().replace(/(\s*\.pdf)+$/i,'').replace(/^\.+/,'').trim();
+const closeName=()=>{$('nmIn').blur();$('nmM').hidden=true};
+$('rdRen').onclick=()=>{$('nmIn').value=A.name;$('nmM').hidden=false;$('nmIn').focus();$('nmIn').select()};
+$('nmX').onclick=closeName;
+$('nmM').addEventListener('pointerdown',e=>{if(e.target===$('nmM'))closeName()});
+async function rename(){
+  const n=clean($('nmIn').value);if(!n){A.toast('צריך להקליד שם');return false}
+  closeName();if(n===A.name)return true;
+  remember();
+  const from=key,to=n+'.pdf|'+size,m=ls.get('pos',{});
+  A.rename(n);$('rdName').textContent=n+'.pdf';key=to;
+  if(m[from]){m[to]=m[from];if(to!==from)delete m[from];ls.set('pos',m)}
+  try{                                                   // the same entry in the recent list, under its new name
+    const r=await db.run('readonly',s=>s.get(from));
+    if(r)await db.run('readwrite',s=>{s.delete(from);s.put({...r,key:to,name:n+'.pdf'})});
+  }catch{}
+  return true;
+}
+$('nmF').onsubmit=async e=>{e.preventDefault();if(await rename())A.toast('השם שונה')};
+$('nmS').onclick=async()=>{if(await rename())A.saveCopy()};
+
 /* ---------- switching between reading, signing and the file list ---------- */
 function show(n,f){
   $('work').hidden=true;$('empty').hidden=true;$('rec').hidden=true;rd.hidden=false;document.body.classList.add('reading');rd.classList.remove('full');
@@ -289,7 +318,7 @@ window.__back=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('goM').hidden)closeGo();else if(!$('rdF').hidden)closeFind();return}
-  if(!shown()||!$('goM').hidden)return;
+  if(!shown()||!$('goM').hidden||!$('nmM').hidden)return;
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyF'){e.preventDefault();openFind()}
   else if(document.activeElement.tagName!=='INPUT'){
     if(e.key==='ArrowLeft'&&pw<=W)goTo(cur+1);else if(e.key==='ArrowRight'&&pw<=W)goTo(cur-1);
@@ -301,7 +330,7 @@ window.Reader={
   async opened(d,file,{unlocked,fromOutside}){
     gen++;run++;busy?.task?.cancel();doc=d;N=d.numPages;texts=[];hits=[];hit=-1;z=1;external=!!fromOutside;leaveAt=0;
     if(!$('rdF').hidden)closeFind();
-    key=file.name+'|'+file.size;$('rdName').textContent=file.name;$('rdSl').max=N;$('rdSl').disabled=N<2;
+    size=file.size;key=file.name+'|'+size;$('rdName').textContent=file.name;$('rdSl').max=N;$('rdSl').disabled=N<2;
     const v=(await d.getPage(1)).getViewport({scale:1});
     ratio=Array(N+1).fill(v.height/v.width);seen=[];tops=[];
     const p=ls.get('pos',{})[key];

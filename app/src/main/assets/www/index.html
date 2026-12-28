@@ -559,7 +559,15 @@ $('save').onclick=async()=>{
   }finally{btn.disabled=!items.length;btn.textContent='שמירת PDF חתום'}
 };
 /* what reader.js needs */
-window.PdfApp={toast,openFile,get items(){return items},get page(){return pageNo},get unsaved(){return items.length>0&&sig()!==savedSig},
+window.PdfApp={toast,openFile,get name(){return name},rename(n){name=n;$('fn').textContent=n+'.pdf'},
+  /* a copy under the current name; with signatures on the page it is the signed copy */
+  async saveCopy(){
+    if(items.length){await $('save').onclick();return}
+    if(!downloads){toast('השמירה לא זמינה בתצוגה הזו. פתח את הדף בדפדפן ונסה שוב.',5000);return}
+    try{await downloads.save({filename:(name||'מסמך')+'.pdf',data:bytes.slice()});toast('נשמר עותק בשם החדש')}
+    catch(e){toast(e?.code==='declined'?'השמירה בוטלה':'משהו השתבש בשמירה. נסה שוב.',5000)}
+  },
+  get items(){return items},get page(){return pageNo},get unsaved(){return items.length>0&&sig()!==savedSig},
   goto(n){pageNo=n;sel=null;return render()}};
 }
 </script>
