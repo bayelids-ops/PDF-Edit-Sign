@@ -38,7 +38,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: PDF Edit & Sign 1.0.${{ github.run_number }}
+          name: View&Edit PDF 1.0.${{ github.run_number }}
           files: PdfSign.apk
           prerelease: ${{ github.ref != 'refs/heads/main' }}
           make_latest: ${{ github.ref == 'refs/heads/main' }}

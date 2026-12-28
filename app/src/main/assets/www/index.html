@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>חתימה על PDF</title>
+<title>מציג ועורך PDF – View&amp;Edit PDF</title>
 
 <link href="fonts.css" rel="stylesheet">
 <style>
@@ -19,7 +19,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-
 button,input,select{font:inherit}
 header{padding:22px max(5vw,16px) 10px;max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
 h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0;font-weight:700}
-header p{margin:0;color:var(--mute)}
+header p{margin:0;color:var(--mute);flex-basis:100%}
+header .en{font-weight:500;font-size:18px;color:var(--blue)}
 main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 96px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .btn:focus-visible,.drop:focus-within{outline:3px solid var(--blue);outline-offset:2px}
@@ -118,7 +119,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut
 </script>
 </head>
 <body>
-<header><h1>חתימה על PDF</h1><p>הכול נעשה במכשיר שלך. הקובץ לא נשלח לשום מקום.</p></header>
+<header><h1>מציג ועורך PDF</h1><b class="en" lang="en" dir="ltr">View&amp;Edit PDF</b><p>הכול נעשה במכשיר שלך. הקובץ לא נשלח לשום מקום.</p></header>
 <main>
   <label id="empty" class="drop">
     <input id="file" type="file" accept="application/pdf,.pdf" hidden>
