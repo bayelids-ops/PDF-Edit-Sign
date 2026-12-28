@@ -24,6 +24,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -45,7 +46,11 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pickCallback;
     private byte[] pendingSave;
-    private String pendingOpenB64, pendingOpenName;
+    private byte[] pendingOpen;
+    private String pendingOpenName;
+    /** The file the page is about to fetch from /open/<openId>. Read on a WebView thread. */
+    private volatile byte[] openBytes;
+    private volatile int openId;
     private boolean pageReady;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -75,7 +80,13 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                return loader.shouldInterceptRequest(req.getUrl());
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost()) && ("/open/" + openId).equals(u.getPath())) {
+                    byte[] b = openBytes;
+                    openBytes = null;
+                    if (b != null) return new WebResourceResponse("application/pdf", null, new ByteArrayInputStream(b));
+                }
+                return loader.shouldInterceptRequest(u);
             }
 
             @Override
@@ -148,10 +159,10 @@ public class MainActivity extends Activity {
                     buf.write(chunk, 0, n);
                     if (buf.size() > MAX_OPEN_BYTES) throw new Exception("too large");
                 }
-                String b64 = Base64.encodeToString(buf.toByteArray(), Base64.NO_WRAP);
+                byte[] data = buf.toByteArray();
                 String name = displayName(u);
                 main.post(() -> {
-                    pendingOpenB64 = b64;
+                    pendingOpen = data;
                     pendingOpenName = name;
                     deliverPendingOpen();
                 });
@@ -173,10 +184,11 @@ public class MainActivity extends Activity {
     }
 
     private void deliverPendingOpen() {
-        if (!pageReady || pendingOpenB64 == null) return;
-        String js = "window.__openFromAndroid&&window.__openFromAndroid("
-                + JSONObject.quote(pendingOpenB64) + "," + JSONObject.quote(pendingOpenName) + ")";
-        pendingOpenB64 = null;
+        if (!pageReady || pendingOpen == null) return;
+        openBytes = pendingOpen;
+        openId++;
+        String js = "window.__openFromUrl&&window.__openFromUrl('/open/" + openId + "'," + JSONObject.quote(pendingOpenName) + ")";
+        pendingOpen = null;
         pendingOpenName = null;
         web.evaluateJavascript(js, null);
     }
@@ -223,10 +235,9 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // close an open dialog in the page first; otherwise leave the app
+        // the page closes a dialog, the search or the signing view first; otherwise leave the app
         web.evaluateJavascript(
-                "(function(){var m=[].slice.call(document.querySelectorAll('.mask')).filter(function(x){return !x.hidden});"
-                        + "if(m.length){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return true}return false})()",
+                "!!(window.__back&&window.__back())",
                 v -> { if (!"true".equals(v)) finish(); });
     }
 

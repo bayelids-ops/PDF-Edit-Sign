@@ -44,7 +44,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 96px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .bar .fn{flex:1 1 180px;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav{display:flex;align-items:center;gap:6px}
-.nav span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.nav #pg{min-width:64px;justify-content:center;font-variant-numeric:tabular-nums}
 .stage{overflow:auto;direction:ltr;touch-action:pan-x pan-y;padding:4px 0 14px;-webkit-overflow-scrolling:touch}
 .zoom{display:flex;align-items:center;gap:6px}
 .zoom span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
@@ -98,8 +98,8 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut
 .toast[hidden]{display:none}
 @media(max-width:600px){.bar .btn{padding:0 12px}.bar .lbl{display:none}}
 </style>
+<link href="reader.css" rel="stylesheet">
 <script src="lib/pdf.min.js"></script>
-<script src="lib/pdf.worker.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
 <script>
 /* Android bridge: provides the same "downloads" API the web version uses */
@@ -126,15 +126,16 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut
       <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
       <div class="sl"><svg viewBox="0 0 300 70"><path d="M8 52c18-30 30-44 36-34s-14 40-4 36 22-46 34-40-8 36 4 34 18-26 30-24 2 22 14 20 26-18 44-14 24 8 40 2 30-10 62-6" fill="none" stroke="#1f3fae" stroke-width="3.2" stroke-linecap="round"/></svg><b>✕</b></div>
     </div>
-    <div class="cta"><strong>בחר קובץ PDF לחתימה</strong><span>או גרור אותו לכאן. אפשר גם קובץ עם סיסמה: תתבקש להקליד אותה, והיא תוסר.</span></div>
+    <div class="cta"><strong>בחר קובץ PDF לקריאה או לחתימה</strong><span>או גרור אותו לכאן. אפשר גם קובץ עם סיסמה: תתבקש להקליד אותה, והיא תוסר.</span></div>
   </label>
 
   <section id="work" hidden>
     <div class="bar">
+      <button class="btn" id="toRead">חזרה לקריאה</button>
       <button class="btn pri" id="addSig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17c3-6 5-9 6-7s-2 8 0 7 4-8 6-7-1 6 1 6 3-2 5-2"/><path d="M3 21h18"/></svg>חתימה</button>
       <button class="btn" id="addTxt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><span class="lbl">טקסט</span></button>
       <button class="btn" id="addDate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="lbl">תאריך</span></button>
-      <div class="nav"><button class="btn" id="prev" aria-label="העמוד הקודם">›</button><span id="pg">1 / 1</span><button class="btn" id="next" aria-label="העמוד הבא">‹</button></div>
+      <div class="nav"><button class="btn" id="prev" aria-label="העמוד הקודם">›</button><button class="btn" id="pg" dir="ltr" aria-label="מעבר לעמוד">1 / 1</button><button class="btn" id="next" aria-label="העמוד הבא">‹</button></div>
       <div class="zoom"><button class="btn" id="zOut" aria-label="הקטנה">−</button><span id="zv">100%</span><button class="btn" id="zIn" aria-label="הגדלה">+</button><button class="btn" id="zFit" aria-label="התאמה לרוחב המסך" style="font-size:15px">התאמה</button></div>
       <span class="fn" id="fn"></span>
       <button class="btn" id="other"><span class="lbl">קובץ אחר</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></button>
@@ -191,6 +192,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut
 {
 const $=id=>document.getElementById(id);
 pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+let savedSig='[]';const sig=()=>JSON.stringify(items.map(i=>[i.id,i.page,i.x,i.y,i.w]));
 let zoom=1;const ZMIN=.5,ZMAX=4;
 let bytes=null,doc=null,name='',pageNo=1,scale=1,renderTask=null,items=[],sel=null,seq=0,downloads=null;
 const paper=$('paper'),pc=$('pc'),stage=paper.parentElement;
@@ -200,7 +202,7 @@ function toast(t,ms=3200){const e=$('toast');e.textContent=t;e.hidden=false;clea
 const store={get(){try{return JSON.parse(localStorage.getItem('pdfsign.sigs')||'[]')}catch{return[]}},set(v){try{localStorage.setItem('pdfsign.sigs',JSON.stringify(v.slice(0,3)))}catch{}}};
 
 /* ---------- loading ---------- */
-async function openFile(f){
+async function openFile(f,fromOutside){
   if(!f)return;
   if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('צריך לבחור קובץ PDF');return}
   let b=new Uint8Array(await f.arrayBuffer()),unlocked=false;
@@ -216,14 +218,14 @@ async function openFile(f){
     b=out;unlocked=true;
   }
   try{
-    doc=await pdfjsLib.getDocument({data:b.slice()}).promise;
+    const old=doc;doc=await pdfjsLib.getDocument({data:b.slice()}).promise;old?.destroy();
   }catch(e){toast('לא הצלחתי לפתוח את הקובץ');return}
   bytes=b;
-  name=f.name.replace(/\.pdf$/i,'');items=[];sel=null;pageNo=1;zoom=1;
-  $('fn').textContent=f.name;$('empty').hidden=true;$('work').hidden=false;
+  name=f.name.replace(/\.pdf$/i,'');items=[];sel=null;pageNo=1;zoom=1;savedSig='[]';
+  $('fn').textContent=f.name;$('empty').hidden=true;
   $('unl').hidden=!unlocked;
-  if(unlocked)toast('הסיסמה הוסרה. אפשר לחתום או לשמור עותק פתוח.');
-  render();
+  if(unlocked)toast('הסיסמה הוסרה. לשמירת עותק פתוח: "חתימה ועריכה".',5000);
+  window.Reader.opened(doc,f,{unlocked,fromOutside});
 }
 /* ---------- passwords (qpdf compiled to WebAssembly, loaded only when needed) ---------- */
 function isEncrypted(b){
@@ -270,13 +272,14 @@ $('saveUnl').onclick=async()=>{
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
 $('other').onclick=()=>$('file').click();
 // used by the Android app's "Open with"
-window.__openFromAndroid=(b64,fname)=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);openFile(new File([u],fname||'document.pdf',{type:'application/pdf'}))};
+window.__openFromAndroid=(b64,fname)=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);openFile(new File([u],fname||'document.pdf',{type:'application/pdf'}),true)};
+window.__openFromUrl=async(url,fname)=>{try{const r=await fetch(url);if(!r.ok)throw 0;await openFile(new File([await r.blob()],fname||'document.pdf',{type:'application/pdf'}),true)}catch{toast('לא הצלחתי לפתוח את הקובץ')}};
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();openFile(e.dataTransfer.files[0])});
 
 /* ---------- rendering ---------- */
 async function render(){
-  if(!doc)return;
+  if(!doc||!stage.clientWidth)return;
   const page=await doc.getPage(pageNo);
   const vp1=page.getViewport({scale:1});
   const avail=Math.min(paper.parentElement.clientWidth,900);
@@ -549,13 +552,17 @@ $('save').onclick=async()=>{
     const out=await pdf.save();
     btn.textContent='שומר…';
     await downloads.save({filename:(name||'מסמך')+' - חתום.pdf',data:out});
-    toast('הקובץ החתום נשמר');
+    savedSig=sig();toast('הקובץ החתום נשמר');
   }catch(e){
     const c=e?.code;
     toast(c==='declined'?'השמירה בוטלה':c==='host_unavailable'?'האפליקציה לא יכולה לשמור קבצים כאן. פתח את הדף בדפדפן.':'משהו השתבש בשמירה. נסה שוב.',5000);
   }finally{btn.disabled=!items.length;btn.textContent='שמירת PDF חתום'}
 };
+/* what reader.js needs */
+window.PdfApp={toast,openFile,get items(){return items},get page(){return pageNo},get unsaved(){return items.length>0&&sig()!==savedSig},
+  goto(n){pageNo=n;sel=null;return render()}};
 }
 </script>
+<script src="reader.js"></script>
 </body>
 </html>
