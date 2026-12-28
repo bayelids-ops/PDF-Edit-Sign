@@ -33,12 +33,12 @@ jobs:
           name: PdfSign-apk
           path: PdfSign.apk
 
-      # other branches only build a test APK (the artifact above)
+      # builds from other branches are marked as pre-release and never become the latest version
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: PDF Edit & Sign 1.0.${{ github.run_number }}
           files: PdfSign.apk
-          make_latest: true
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}
